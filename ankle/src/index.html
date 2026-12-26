@@ -7,20 +7,23 @@
 <section id="s1" class="np"><div class="two"><div>
  <h2>1. 動画を用意する</h2>
  <div class="row"><label>ID（数字）<input id="pid" inputmode="numeric" maxlength="6" size="6" placeholder="001"></label>
- <label>課題<select id="mode"><option value="gait">歩行</option><option value="hr">ヒールレイズ</option><option value="pf">座位での底屈</option></select></label>
+ <label>課題<select id="mode"><option value="hr">ヒールレイズ</option><option value="gait">歩行</option><option value="pf">座位での底屈</option></select></label>
  <label>測る足<select id="leg"><option value="R">右</option><option value="L">左</option></select></label></div>
+ <p class="note" id="zst"></p>
  <div class="row" style="margin:14px 0"><button class="go" id="pick">動画を選ぶ</button><button id="cam">この端末のカメラで撮る</button><input type="file" id="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" hidden></div>
  <p class="note">動画はこの端末の中だけで処理し、外部に送りません。<span id="off"></span></p>
+ <h3>測る順番</h3><ol><li><b>ヒールレイズ：</b>最初の5秒は、かかとをつけて<b>まっすぐ立って止まる</b>。この立位が全課題の0°になる</li><li><b>歩行</b></li><li><b>座位での底屈</b></li></ol>
+ <p class="note">途中でシールを貼り直したら、ヒールレイズから測り直す。</p>
  <h3>撮り方</h3><ul>
  <li class="ipad" hidden><b>iPadの「カメラ」アプリの「ビデオ」</b>で撮る（1080p・60コマ/秒）。<b>「スローモーション」は使わない</b>（渡すときに変換され、時刻が狂うため）</li>
- <li class="ipad" hidden><b>iPadは真横に約3.5 m</b>離し、幅約4 mを映す。倍率は1倍</li>
- <li class="pc"><b>カメラは真横、2.5〜3 m 離し、ズーム</b>で約2 mの幅を映す。0.5倍（広角）は使わない</li>
- <li class="pc"><b>Webカメラ（C920nなど画角78°）は3 m</b>で幅約4.2 mが映る。シールは直径25 mm</li>
+ <li class="ipad" hidden><b>iPadは歩く線の真横に3〜3.5 m</b>離す。倍率は1倍。床の幅が約3.5〜4 m映る</li>
+ <li class="pc"><b>カメラは歩く線の真横に約3 m</b>離す。ズームは使わず、床の幅が約3.5〜4 m映るようにする</li>
+ <li class="pc"><b>Webカメラ（C920nなど画角78°）</b>は、3 mで幅約4.2 mが映る。シールは直径25 mm</li>
  <li><b>レンズの高さは床から約25 cm、水平</b>。見上げ・見下ろしにしない</li>
  <li class="pc"><b>60コマ/秒以上</b>。30は角速度が低く出る</li>
  <li>部屋を明るくし、ズボンは膝下までまくる</li>
- <li>最初に画面の中央で<b>2秒まっすぐ立つ</b>。これを0°にする</li>
- <li>右足は画面の左から右へ、左足は右から左へ歩く。<b>両足に貼ると、往復で両足を測れる</b>。各足5歩以上</li></ul>
+ <li>ヒールレイズは画面の中央で行う。右足は画面の右向き、左足は左向きに立つ</li>
+ <li>歩行は、右足なら画面の左から右へ、左足なら右から左へ歩く。<b>両足に貼ると、往復で両足を測れる</b>。各足5歩以上</li></ul>
  </div><div>
  <h3>シールを貼る位置（外側に4枚）</h3>
  <svg viewBox="0 0 520 330" role="img" aria-label="シールの位置。下腿の外側の上、外くるぶし、かかと、小指の付け根">
@@ -47,7 +50,7 @@
 
 <div id="s3" hidden>
 <section><h2 id="rt">3. 結果</h2><div id="warns"></div><div class="tiles" id="tiles"></div>
- <p class="note" id="zinfo"></p>
+ <p class="note" id="zinfo"></p><div class="row np" id="zb" style="margin-bottom:10px"></div>
  <div class="row np"><button class="go" id="save">結果を保存（CSV）</button><button id="keepV3" hidden>撮った動画を保存</button><button id="prt">印刷・PDF</button><button id="other">この動画で反対の足</button><button id="next">次の動画</button><button id="retap">シールの指定に戻る</button></div></section>
 <section><div class="two"><div class="np"><canvas id="c3" class="v"></canvas><input type="range" id="r3" min="0" aria-label="コマ"><div class="row"><button data-k="-1">−1コマ</button><button data-k="1">＋1コマ</button><button id="slow">ゆっくり再生</button><button id="fix" aria-pressed="false">点を直す</button><button id="zero">このコマを0°にする</button></div><p class="note" id="fixHelp"></p></div>
  <div><div class="row np" id="tabs"></div><div class="leg" id="lg"></div><h3>足関節角度（°、底屈＋）</h3><div class="chart" id="ca"></div><h3>角速度（°/秒、底屈＋）</h3><div class="chart" id="cv"></div></div></div></section>
@@ -55,7 +58,7 @@
 <section><h2>最大底屈角速度の時点でそろえた重ね描き</h2><div class="two"><div><h3>角度（°）</h3><div class="chart" id="oa"></div></div><div><h3>角速度（°/秒）</h3><div class="chart" id="ov"></div></div></div><p class="note">細い線：1歩ごと、太い線：平均</p></section>
 <section id="imuS"><h2>加速度センサーと重ねる</h2><div class="np"><p>同時に記録したFootとSharkのCSVを2つ一緒に選ぶと、角速度の波形で時刻を合わせます。</p><div class="row"><button id="imuB">CSVを選ぶ</button><input type="file" id="imuF" accept=".csv" multiple hidden><button id="imuN" hidden>別の候補</button><label id="imuOL" hidden>時刻のずれ（秒）<input id="imuO" type="number" step="0.002" size="8"></label></div></div><p id="imuI"></p></section>
 <section class="np"><details><summary>計算の設定と定義</summary><div class="row"><label>平滑化（Hz）<select id="fc"><option>6</option><option>8</option><option selected>10</option><option>12</option></select></label><label>③〜④の間隔（cm、任意）<input id="cm" type="number" step="0.1" min="5" max="25" size="6"></label></div>
-<ul class="note"><li>角度：下腿（①②）と足部（③④）のなす角。立位で0°を設定しないときは、直角を0°とした仮の値</li><li>平滑化：バターワース2次を往復。往復後の遮断周波数を表示値に補正（既存のセンサー解析と同じ10 Hzが標準）</li><li>角度幅：蹴り出し直前の最大背屈から最大底屈まで</li><li>踵離れ・離地・接地は③④の動きからの推定で、床反力では確かめていない</li><li>平滑化とコマ数を変えると角速度が変わる。比べる動画どうしで必ずそろえる</li></ul></details></section>
+<ul class="note"><li>角度：下腿（①②）と足部（③④）のなす角。0°はヒールレイズの最初の5秒の立位。未設定のときは、直角を0°とした仮の値</li><li>平滑化：バターワース2次を往復。往復後の遮断周波数を表示値に補正（既存のセンサー解析と同じ10 Hzが標準）</li><li>角度幅：蹴り出し直前の最大背屈から最大底屈まで</li><li>踵離れ・離地・接地は③④の動きからの推定で、床反力では確かめていない</li><li>平滑化とコマ数を変えると角速度が変わる。比べる動画どうしで必ずそろえる</li></ul></details></section>
 </div>
 <video id="vid" muted playsinline preload="auto" style="position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.01;pointer-events:none"></video>
 </main><script>/*APP*/</script></body></html>
