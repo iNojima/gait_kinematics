@@ -1,0 +1,13 @@
+# 計測データは絶対に登録しない（このリポジトリは公開用）
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.csv
+*.xlsx
+*.pdf
+計測データ/
+data/
+node_modules/
+dist/
+.DS_Store
