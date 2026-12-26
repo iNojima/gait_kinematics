@@ -78,6 +78,13 @@ function pushoffs(S, mode) { const steps = [], flat = []; for (const s of S.segs
       e.use = !e.edge; steps.push(e); } });
   return { steps, base }; }
 
+/* ---- 立位（0°）の自動検出 ---- */
+// 4点が映り始めてから sec 秒の中で、最も静かな区間（2秒。短ければ1秒）の角度の中央値を返す
+function standing(t, P, M, sec = 5) { const all = [], dt = median(t.slice(1).map((v, i) => v - t[i])); let t0 = null; t.forEach((v, i) => { if (P[i].every(Boolean) && (t0 === null || v <= t0 + sec)) { t0 ??= v; const g = geom(P[i], M.F); all.push({ t: v, pf: g.pf, pitch: g.pitch, p: P[i] }); } });
+  for (const w of [2, 1]) { const c = []; for (let a = t0; a !== null && a + w <= t0 + sec + dt; a += .1) { const q = all.filter(s => s.t >= a - 1e-6 && s.t < a + w); if (q.length < .8 * w / dt) continue; const move = Math.max(...[1, 2, 3].flatMap(k => ['x', 'y'].map(d => { const v = q.map(s => s.p[k][d]).sort((x, y) => x - y); return v[Math.floor(v.length * .95)] - v[Math.floor(v.length * .05)]; }))) / M.len; c.push({ v: median(q.map(s => s.pf)), sd: sd(q.map(s => s.pf)), pitch: median(q.map(s => s.pitch)), move, a, b: a + w }); }
+    const low = Math.min(...c.map(q => q.pitch)), ok = c.filter(q => q.sd < 1.2 && q.move < .12 && q.pitch < low + 3).sort((x, y) => x.sd - y.sd); if (ok.length) return ok[0]; } // かかとを上げて止まっている区間は使わない
+  return null; }
+
 /* ---- 加速度センサー（Sync RecordTpro の Foot / Shark CSV） ---- */
 function parseImu(txt) { const t = [], g = []; for (const l of txt.split(/\r?\n/)) { const c = l.split(','); if (c[0] !== 'ags' || c.length < 8) continue; const v = +c[1]; if (t.length && v <= t.at(-1)) continue; t.push(v); g.push(c.slice(2, 8).map(Number)); } if (t.length < 100) throw new Error('センサーの行（ags）が見つかりません'); return { t, g }; }
 function imuAnkle(foot, shank, fc) { const t0 = Math.max(foot.t[0], shank.t[0]), t1 = Math.min(foot.t.at(-1), shank.t.at(-1)); if (t1 - t0 < 1000) throw new Error('FootとSharkの記録時刻が重なっていません'); const n = Math.floor((t1 - t0) / 2) + 1, col = (d, j, sc) => { const V = d.g.map(r => r[j] / sc); return Array.from({ length: n }, (_, i) => interp(d.t, V, t0 + 2 * i)); };
@@ -89,4 +96,4 @@ function alignImu(S, I) { const V = []; for (const s of S.segs) for (let t = s.T
   const score = off => { let n = 0, x = 0, y = 0, xx = 0, yy = 0, xy = 0, d = 0; for (const [t, v] of V) { const u = t + off; if (u < 0 || u > end) continue; const w = at(u); n++; x += v; y += w; xx += v * v; yy += w * w; xy += v * w; d += (v - w) ** 2; } if (n < .8 * V.length) return null; return { off, r: (xy - x * y / n) / Math.sqrt((xx - x * x / n) * (yy - y * y / n)), rmse: Math.sqrt(d / n) }; };
   let all = []; for (let o = -V.at(-1)[0]; o <= end; o += .01) { const q = score(o); if (q) all.push(q); } const out = []; all = all.sort((a, b) => a.rmse - b.rmse); for (const q of all) { if (out.length >= 5) break; if (out.every(p => Math.abs(p.off - q.off) > .25)) out.push(q); }
   return out.map(q => { let b = q; for (let d = -.012; d <= .0121; d += .002) { const z = score(q.off + d); if (z && z.rmse < b.rmse) b = z; } return b; }); }
-export { K, NAMES, mean, sd, median, dist, geom, makeModel, blobs, assign, Tracker, butter, series, pushoffs, parseImu, imuAnkle, alignImu, interp, side };
+export { standing, K, NAMES, mean, sd, median, dist, geom, makeModel, blobs, assign, Tracker, butter, series, pushoffs, parseImu, imuAnkle, alignImu, interp, side };
