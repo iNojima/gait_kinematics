@@ -3,7 +3,7 @@
 
 | フォルダー | 内容 |
 |---|---|
-| `ankle/` | 足関節 蹴り出し計測（シール4点）。`ankle-gait.html` はPC用で、ダウンロードしてEdge / Chromeで開く。`src/` がソース |
+| `ankle/` | 足関節 蹴り出し計測（目印4点）。`ankle-gait.html` はPC用で、ダウンロードしてEdge / Chromeで開く。`src/` がソース |
 | `docs/ankle/` | iPad用の公開版（GitHub Pages で配信）。`ankle/build.py` で作る |
 
 ## 注意
