@@ -69,13 +69,16 @@ function series(t, P, M, o) { const dts = t.slice(1).map((v, i) => v - t[i]), dt
     out.push({ T, ang, vel: grad(ang, dt), pitch, vHE: sp(xy(2)), vMT: sp(xy(3)), miss: s.miss / s.T.length, i0: s.i0, i1: s.i0 + s.T.length - 1 }); }
   return { segs: out, dt, fs }; }
 // 蹴り出し・反復の検出。mode: gait / hr / pf
-function pushoffs(S, mode) { const steps = [], flat = []; for (const s of S.segs) s.T.forEach((_, i) => { if (s.vHE[i] < 1.5 && s.vMT[i] < 1.5) flat.push(s.pitch[i]); }); const base = flat.length > 4 ? median(flat) : 0, dt = S.dt, gait = mode === 'gait';
+function pushoffs(S, mode, pat) { // pat：模様で追ったとき。離地後のぶれで途切れても、角速度の山まで読めていれば使い、最大底屈は「以上」とする
+  const steps = [], flat = []; for (const s of S.segs) s.T.forEach((_, i) => { if (s.vHE[i] < 1.5 && s.vMT[i] < 1.5) flat.push(s.pitch[i]); }); const base = flat.length > 4 ? median(flat) : 0, dt = S.dt, gait = mode === 'gait';
   S.segs.forEach((s, si) => { const { T, ang, vel } = s, n = T.length, w = x => Math.round(x / dt), pk = []; for (let i = 1; i < n - 1; i++) if (vel[i] >= vel[i - 1] && vel[i] > vel[i + 1] && vel[i] > (gait ? 40 : 60)) pk.push(i);
     const cand = pk.map(i => { let top = i; for (let j = i; j < Math.min(n, i + w(gait ? .35 : .9)) && vel[j] > -30; j++) if (ang[j] > ang[top]) top = j; let lo = i; for (let j = i; j >= Math.max(0, i - w(gait ? .45 : 1)); j--) if (ang[j] < ang[lo]) lo = j; return { i, top, lo }; })
       .filter(c => ang[c.top] - ang[c.lo] > 5 && (!gait || (s.pitch[c.top] - base > 12 && s.vMT[c.i] < 9))).sort((a, b) => vel[b.i] - vel[a.i]), keep = []; for (const c of cand) if (keep.every(q => Math.abs(q.i - c.i) * dt > (gait ? .5 : .8))) keep.push(c);
-    for (const { i, top, lo } of keep.sort((a, b) => a.i - b.i)) { const e = { seg: si, tV: T[i], vel: vel[i], tPF: T[top], pf: ang[top], tDF: T[lo], df: ang[lo], rom: ang[top] - ang[lo], dur: T[top] - T[lo], edge: lo <= 1 || top >= n - 2 || (n - 1 - top) * dt < .02, use: true, iV: i, HO: null, TO: null, IC: null };
+    for (const { i, top, lo } of keep.sort((a, b) => a.i - b.i)) { const e = { seg: si, tV: T[i], vel: vel[i], tPF: T[top], pf: ang[top], tDF: T[lo], df: ang[lo], rom: ang[top] - ang[lo], dur: T[top] - T[lo], edge: lo <= 1 || (!(pat && gait) && (top >= n - 2 || (n - 1 - top) * dt < .02)), cut: !!(pat && gait && (n - 1 - top) * dt < .034), use: true, iV: i, HO: null, TO: null, IC: null };
       if (gait) { let j = i; while (j > 0 && s.pitch[j] - base > 5) j--; if (s.pitch[j] - base <= 5) e.HO = T[j]; for (let q = i; q < Math.min(n, i + w(.25)); q++) if (s.vMT[q] > 3) { e.TO = T[q]; break; } let q = e.HO === null ? i : j; while (q > 0 && s.vHE[q] < 3) q--; if (q > 0 && e.HO !== null && s.vHE[q] >= 3) e.IC = T[q]; }
-      e.use = !e.edge; steps.push(e); } });
+      if (e.cut) for (let j = i + 1; j <= top; j++) if (vel[j] > e.vel) { e.vel = vel[j]; e.tV = T[j]; e.iV = j; e.vcut = true; } // 山の手前で途切れた
+      e.use = !e.edge && !e.vcut; steps.push(e); } });
+  if (!gait) { const u = steps.filter(e => e.use), big = [...u].sort((p, q) => q.rom - p.rom).slice(0, Math.ceil(u.length / 2)), m = big.length ? median(big.map(e => e.rom)) : 0; for (const e of u) if (e.rom < .5 * m) { e.use = false; e.small = true; } } // 反復の前後の小さな動きは数えない
   return { steps, base }; }
 
 /* ---- 立位（0°）の自動検出 ---- */
